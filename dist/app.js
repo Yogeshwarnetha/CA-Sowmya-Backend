@@ -9,10 +9,10 @@ const routes_1 = __importDefault(require("./routes"));
 const cors_1 = __importDefault(require("cors"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const app = (0, express_1.default)();
-const port = 3000;
+const port = 4000;
 const corsOptions = {
     origin: (origin, callback) => {
-        const allowedOrigins = ['http://localhost:3001'];
+        const allowedOrigins = ['http://localhost:3003', 'https://3dmacinfo.in', 'https://www.3dmacinfo.in'];
         if (!origin || allowedOrigins.includes(origin)) {
             callback(null, true);
         }

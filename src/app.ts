@@ -7,11 +7,11 @@ import cookieParser from 'cookie-parser';
 
 
 const app = express();
-const port = 3000;
+const port = 4000;
 
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    const allowedOrigins = ['http://localhost:3001'];
+    const allowedOrigins = ['http://localhost:3003','https://3dmacinfo.in','https://www.3dmacinfo.in'];
 
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
