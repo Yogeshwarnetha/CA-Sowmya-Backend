@@ -17,6 +17,7 @@ dotenv.config();
 const r2Client = new S3Client({
   region: "auto",
   endpoint: process.env.R2_ENDPOINT, // e.g., https://<accountid>.r2.cloudflarestorage.com
+  forcePathStyle: true,
   credentials: {
     accessKeyId: process.env.R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
@@ -442,8 +443,10 @@ ProductsRouter.put("/:id", upload, async (req: Request, res: any) => {
     }
     if (req.files && Array.isArray(req.files)) {
       const publicUrl = process.env.R2_PUBLIC_URL;
-      const newImages = (req.files as any[]).map((file) => `${publicUrl}/${file.key}`);
-      images = [...images, ...newImages];
+      const newImages = (req.files as any[]).map(
+        (file) => file.path || file.publicUrl || (file.key && `${publicUrl}/${file.key}`)
+      );
+      images = [...images, ...newImages].filter(Boolean) as string[];
     }
 
     // Parse JSON fields if they exist
