@@ -35,7 +35,7 @@ const upload = multer({
     },
   }),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB per image
-}).array("images", 10); // Allow up to 10 images
+}).array("images", 50); // Allow up to 50 images
 
 const ProductsRouter = express.Router();
 

@@ -45,7 +45,7 @@ const upload = (0, multer_1.default)({
         },
     }),
     limits: { fileSize: 10 * 1024 * 1024 }, // 10MB per image
-}).array("images", 10); // Allow up to 10 images
+}).array("images", 50); // Allow up to 50 images
 const ProductsRouter = express_1.default.Router();
 // Helper function to generate slug from name
 const generateSlug = (name) => {
