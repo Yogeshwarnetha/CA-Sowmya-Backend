@@ -13,14 +13,29 @@ import sequelizeConnection from "../models/config";
 // Load environment variables
 dotenv.config();
 
+const normalizeEnv = (value?: string): string | undefined => {
+  if (!value) return value;
+  const trimmed = value.trim();
+  if ((trimmed.startsWith("'") && trimmed.endsWith("'")) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+};
+
+const r2Endpoint = normalizeEnv(process.env.R2_ENDPOINT);
+const r2Bucket = normalizeEnv(process.env.R2_BUCKET_NAME) || "your-bucket-name";
+const r2PublicUrl = normalizeEnv(process.env.R2_PUBLIC_URL) || "";
+const r2AccessKeyId = normalizeEnv(process.env.R2_ACCESS_KEY_ID);
+const r2SecretAccessKey = normalizeEnv(process.env.R2_SECRET_ACCESS_KEY);
+
 // Configure Cloudflare R2 client
 const r2Client = new S3Client({
-  region: "auto",
-  endpoint: process.env.R2_ENDPOINT, // e.g., https://<accountid>.r2.cloudflarestorage.com
+  region: normalizeEnv(process.env.AWS_REGION) || "auto",
+  endpoint: r2Endpoint, // e.g., https://<accountid>.r2.cloudflarestorage.com
   forcePathStyle: true,
   credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+    accessKeyId: r2AccessKeyId || "",
+    secretAccessKey: r2SecretAccessKey || "",
   },
 });
 
@@ -28,8 +43,8 @@ const r2Client = new S3Client({
 const upload = multer({
   storage: multerSharpS3({
     s3: r2Client,
-    bucket: process.env.R2_BUCKET_NAME || "your-bucket-name",
-    publicUrl: process.env.R2_PUBLIC_URL || "",
+    bucket: r2Bucket,
+    publicUrl: r2PublicUrl,
     key: function (req, file, cb) {
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
       cb(null, `products/${uniqueSuffix}.webp`);

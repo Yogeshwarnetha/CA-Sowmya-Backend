@@ -24,22 +24,36 @@ const subcategories_1 = __importDefault(require("../models/subcategories"));
 const config_1 = __importDefault(require("../models/config"));
 // Load environment variables
 dotenv_1.default.config();
+const normalizeEnv = (value) => {
+    if (!value)
+        return value;
+    const trimmed = value.trim();
+    if ((trimmed.startsWith("'") && trimmed.endsWith("'")) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
+        return trimmed.slice(1, -1).trim();
+    }
+    return trimmed;
+};
+const r2Endpoint = normalizeEnv(process.env.R2_ENDPOINT);
+const r2Bucket = normalizeEnv(process.env.R2_BUCKET_NAME) || "your-bucket-name";
+const r2PublicUrl = normalizeEnv(process.env.R2_PUBLIC_URL) || "";
+const r2AccessKeyId = normalizeEnv(process.env.R2_ACCESS_KEY_ID);
+const r2SecretAccessKey = normalizeEnv(process.env.R2_SECRET_ACCESS_KEY);
 // Configure Cloudflare R2 client
 const r2Client = new client_s3_1.S3Client({
-    region: "auto",
-    endpoint: process.env.R2_ENDPOINT, // e.g., https://<accountid>.r2.cloudflarestorage.com
+    region: normalizeEnv(process.env.AWS_REGION) || "auto",
+    endpoint: r2Endpoint, // e.g., https://<accountid>.r2.cloudflarestorage.com
     forcePathStyle: true,
     credentials: {
-        accessKeyId: process.env.R2_ACCESS_KEY_ID,
-        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+        accessKeyId: r2AccessKeyId || "",
+        secretAccessKey: r2SecretAccessKey || "",
     },
 });
 // Configure multer with sharp compression and R2 upload
 const upload = (0, multer_1.default)({
     storage: (0, multerSharpS3_1.multerSharpS3)({
         s3: r2Client,
-        bucket: process.env.R2_BUCKET_NAME || "your-bucket-name",
-        publicUrl: process.env.R2_PUBLIC_URL || "",
+        bucket: r2Bucket,
+        publicUrl: r2PublicUrl,
         key: function (req, file, cb) {
             const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
             cb(null, `products/${uniqueSuffix}.webp`);
