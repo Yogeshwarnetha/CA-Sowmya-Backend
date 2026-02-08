@@ -15,7 +15,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
 const product_1 = __importDefault(require("../models/product"));
 const multer_1 = __importDefault(require("multer"));
-const multer_s3_1 = __importDefault(require("multer-s3"));
+// import multerS3 from "multer-s3";
+const multerSharpS3_1 = require("../utils/multerSharpS3");
 const client_s3_1 = require("@aws-sdk/client-s3");
 const dotenv_1 = __importDefault(require("dotenv"));
 const categories_1 = __importDefault(require("../models/categories"));
@@ -32,19 +33,19 @@ const r2Client = new client_s3_1.S3Client({
         secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
     },
 });
-// Configure multer with R2 storage
+// Configure multer with sharp compression and R2 upload
 const upload = (0, multer_1.default)({
-    storage: (0, multer_s3_1.default)({
+    storage: (0, multerSharpS3_1.multerSharpS3)({
         s3: r2Client,
         bucket: process.env.R2_BUCKET_NAME || "your-bucket-name",
+        publicUrl: process.env.R2_PUBLIC_URL || "",
         key: function (req, file, cb) {
             const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-            cb(null, `products/${uniqueSuffix}-${file.originalname}`);
+            cb(null, `products/${uniqueSuffix}.webp`);
         },
-        contentType: multer_s3_1.default.AUTO_CONTENT_TYPE,
     }),
-    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-}).array("images", 5); // Allow up to 5 files
+    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB per image
+}).array("images", 10); // Allow up to 10 images
 const ProductsRouter = express_1.default.Router();
 // Helper function to generate slug from name
 const generateSlug = (name) => {
@@ -74,9 +75,8 @@ ProductsRouter.post("/", upload, (req, res) => __awaiter(void 0, void 0, void 0,
             counter++;
         }
         // Get uploaded image URLs from R2 using public URL
-        const publicUrl = process.env.R2_PUBLIC_URL;
         const images = req.files
-            ? req.files.map((file) => `${publicUrl}/${file.key}`)
+            ? req.files.map((file) => file.path || file.publicUrl || (file.key && `${process.env.R2_PUBLIC_URL}/${file.key}`))
             : [];
         // Parse JSON fields if they exist
         const parsedSpecs = specs ? JSON.parse(specs) : undefined;

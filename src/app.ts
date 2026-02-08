@@ -11,7 +11,7 @@ const port = 4000;
 
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    const allowedOrigins = ['http://localhost:3003','https://3dmacinfo.in','https://www.3dmacinfo.in'];
+    const allowedOrigins = ['http://localhost:3003','https://3dmacinfo.in','https://www.3dmacinfo.in', 'http://localhost:3000', 'http://localhost:4000'];
 
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);

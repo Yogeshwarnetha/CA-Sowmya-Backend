@@ -1,7 +1,9 @@
 import express, { Request, Response } from "express";
 import Product from "../models/product";
 import multer from "multer";
-import multerS3 from "multer-s3";
+// import multerS3 from "multer-s3";
+import { multerSharpS3 } from "../utils/multerSharpS3";
+import sharp from "sharp";
 import { S3Client } from "@aws-sdk/client-s3";
 import dotenv from "dotenv";
 import Categories from "../models/categories";
@@ -21,19 +23,19 @@ const r2Client = new S3Client({
   },
 });
 
-// Configure multer with R2 storage
+// Configure multer with sharp compression and R2 upload
 const upload = multer({
-  storage: multerS3({
+  storage: multerSharpS3({
     s3: r2Client,
     bucket: process.env.R2_BUCKET_NAME || "your-bucket-name",
+    publicUrl: process.env.R2_PUBLIC_URL || "",
     key: function (req, file, cb) {
       const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-      cb(null, `products/${uniqueSuffix}-${file.originalname}`);
+      cb(null, `products/${uniqueSuffix}.webp`);
     },
-    contentType: multerS3.AUTO_CONTENT_TYPE,
   }),
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-}).array("images", 5); // Allow up to 5 files
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB per image
+}).array("images", 10); // Allow up to 10 images
 
 const ProductsRouter = express.Router();
 
@@ -81,9 +83,8 @@ ProductsRouter.post("/", upload, async (req: Request, res: any) => {
     }
 
     // Get uploaded image URLs from R2 using public URL
-    const publicUrl = process.env.R2_PUBLIC_URL;
     const images = req.files
-      ? (req.files as any[]).map((file) => `${publicUrl}/${file.key}`)
+      ? (req.files as any[]).map((file) => file.path || file.publicUrl || (file.key && `${process.env.R2_PUBLIC_URL}/${file.key}`))
       : [];
 
     // Parse JSON fields if they exist
