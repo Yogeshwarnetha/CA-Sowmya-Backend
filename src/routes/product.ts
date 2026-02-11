@@ -51,8 +51,10 @@ const upload = multer({
     },
   }),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB per image
-}).array("images", 50); // Allow up to 50 images
-
+}).fields([
+    { name: "images", maxCount: 10 },
+    { name: "videos", maxCount: 10 }, // ✅ Allow videos
+]);
 const ProductsRouter = express.Router();
 
 // Helper function to generate slug from name
@@ -64,6 +66,15 @@ const generateSlug = (name: string): string => {
     .replace(/\s+/g, '-') // Replace spaces with hyphens
     .replace(/-+/g, '-'); // Replace multiple hyphens with single hyphen
 };
+
+
+interface R2MulterFile extends Express.Multer.File {
+  key?: string;
+  publicUrl?: string;
+}
+
+
+
 
 // POST: Create a new product with images
 ProductsRouter.post("/", upload, async (req: Request, res: any) => {
@@ -78,7 +89,7 @@ ProductsRouter.post("/", upload, async (req: Request, res: any) => {
       isActive,
       keyPoints,
       slug: customSlug,
-     
+      youtubeLinks,
     } = req.body;
 
     if (!name) {
@@ -99,28 +110,53 @@ ProductsRouter.post("/", upload, async (req: Request, res: any) => {
     }
 
     // Get uploaded image URLs from R2 using public URL
-    const images = req.files
-      ? (req.files as any[]).map((file) => file.path || file.publicUrl || (file.key && `${process.env.R2_PUBLIC_URL}/${file.key}`))
-      : [];
+const files = req.files as {
+  images?: any[];
+  videos?: any[];
+};
+
+const images = files?.images
+  ? files.images.map(
+      (file) =>
+        file.path ||
+        file.publicUrl ||
+        (file.key && `${process.env.R2_PUBLIC_URL}/${file.key}`)
+    )
+  : [];
+
+const videos = files?.videos
+  ? files.videos.map(
+      (file) =>
+        file.path ||
+        file.publicUrl ||
+        (file.key && `${process.env.R2_PUBLIC_URL}/${file.key}`)
+    )
+  : [];
+     
 
     // Parse JSON fields if they exist
     const parsedSpecs = specs ? JSON.parse(specs) : undefined;
     const parsedKeyPoints = keyPoints ? JSON.parse(keyPoints) : undefined;
+    const parsedYoutubeLinks = youtubeLinks
+  ? JSON.parse(youtubeLinks)
+  : undefined;
    
 
-    const newProduct = await Product.create({
-      name,
-      slug,
-      title,
-      specs: parsedSpecs,
-      categoryId: categoryId || null,
-      subCategoryId: subCategoryId || null,
-      description,
-      images: images.length > 0 ? images : undefined,
-      isActive: isActive !== undefined ? JSON.parse(isActive) : true,
-      keyPoints: parsedKeyPoints,
-    
-    });
+  const newProduct = await Product.create({
+  name,
+  slug,
+  title,
+  specs: parsedSpecs,
+  categoryId: categoryId || null,
+  subCategoryId: subCategoryId || null,
+  description,
+  images: images.length > 0 ? images : undefined,
+  videos: videos.length > 0 ? videos : undefined, // ✅ NEW
+  youtubeLinks: parsedYoutubeLinks,              // ✅ NEW
+  isActive: isActive !== undefined ? JSON.parse(isActive) : true,
+  keyPoints: parsedKeyPoints,
+});
+
 
     res.status(201).json({
       message: "Product created successfully",
@@ -403,10 +439,11 @@ ProductsRouter.get("/:id", async (req: Request, res: any) => {
   }
 });
 
-// PUT: Update a product (with optional image update)
+// PUT: Update a product (with images + videos + youtube)
 ProductsRouter.put("/:id", upload, async (req: Request, res: any) => {
   try {
     const { id } = req.params;
+
     const {
       name,
       slug: customSlug,
@@ -417,8 +454,11 @@ ProductsRouter.put("/:id", upload, async (req: Request, res: any) => {
       description,
       isActive,
       keyPoints,
-    
-      existingImages, // Comma-separated string of existing image URLs to keep
+      youtubeLinks,
+      existingImages,
+      existingVideos,
+      removedImages,
+      removedVideos,
     } = req.body;
 
     const product = await Product.findByPk(id);
@@ -426,77 +466,340 @@ ProductsRouter.put("/:id", upload, async (req: Request, res: any) => {
       return res.status(404).json({ message: "Product not found" });
     }
 
-    // Handle slug update - generate new slug if name changed and no custom slug provided
+    // -------------------------
+    // SLUG HANDLING
+    // -------------------------
     let newSlug = product.slug;
+
     if (customSlug) {
-      // Check if custom slug is unique (excluding current product)
-      const existingProduct = await Product.findOne({ 
-        where: { slug: customSlug } 
+      // Check if custom slug already exists on another product
+      const existingProduct = await Product.findOne({
+        where: { slug: customSlug },
       });
+
       if (existingProduct && existingProduct.id !== product.id) {
         return res.status(400).json({ message: "Slug already exists" });
       }
+
       newSlug = customSlug;
     } else if (name && name !== product.name) {
-      // Generate new slug from new name
+      // Generate new slug from updated name
       let slug = generateSlug(name);
       let slugExists = await Product.findOne({ where: { slug } });
       let counter = 1;
       const baseSlug = slug;
+
       while (slugExists && slugExists.id !== product.id) {
         slug = `${baseSlug}-${counter}`;
         slugExists = await Product.findOne({ where: { slug } });
         counter++;
       }
+
       newSlug = slug;
     }
 
-    // Handle images - combine existing (if any) with new uploads
-    let images: string[] = [];
-    if (existingImages) {
-      images = existingImages.split(",");
+    // -------------------------
+    // FILE HANDLING
+    // -------------------------
+    const files = req.files as {
+      images?: Express.Multer.File[];
+      videos?: Express.Multer.File[];
+    };
+
+    // Get URLs for newly uploaded files
+    const newImageUrls = (files?.images || []).map((file: any) => {
+      if (file.path) return file.path;
+      if (file.publicUrl) return file.publicUrl;
+      if (file.key) return `${process.env.R2_PUBLIC_URL}/${file.key}`;
+      return null;
+    }).filter(Boolean);
+
+    const newVideoUrls = (files?.videos || []).map((file: any) => {
+      if (file.path) return file.path;
+      if (file.publicUrl) return file.publicUrl;
+      if (file.key) return `${process.env.R2_PUBLIC_URL}/${file.key}`;
+      return null;
+    }).filter(Boolean);
+
+    // -------------------------
+    // PARSE EXISTING FILES
+    // -------------------------
+    const parseJsonArray = (value: any): string[] => {
+      if (!value) return [];
+      
+      if (Array.isArray(value)) return value;
+      
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {
+        // Not JSON, try to split by comma
+        if (typeof value === 'string') {
+          return value.split(',').filter(Boolean);
+        }
+      }
+      
+      return [];
+    };
+
+    const parseRemovedFiles = (value: any): string[] => {
+      if (!value) return [];
+      
+      try {
+        const parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    };
+
+    // Get current product images/videos
+    const currentImages = parseJsonArray(product.images);
+    const currentVideos = parseJsonArray(product.videos);
+    
+    // Get existing files from request
+    const existingImagesArray = parseJsonArray(existingImages);
+    const existingVideosArray = parseJsonArray(existingVideos);
+    
+    // Get files to remove
+    const removedImagesArray = parseRemovedFiles(removedImages);
+    const removedVideosArray = parseRemovedFiles(removedVideos);
+
+    // -------------------------
+    // MERGE FILES STRATEGY
+    // -------------------------
+    // Priority: 
+    // 1. Start with existing files from request (if provided)
+    // 2. Otherwise, use current product files
+    let finalImages = existingImagesArray.length > 0 
+      ? existingImagesArray 
+      : currentImages;
+    
+    let finalVideos = existingVideosArray.length > 0 
+      ? existingVideosArray 
+      : currentVideos;
+
+    // Remove specified files
+    if (removedImagesArray.length > 0) {
+      finalImages = finalImages.filter(img => !removedImagesArray.includes(img));
     }
-    if (req.files && Array.isArray(req.files)) {
-      const publicUrl = process.env.R2_PUBLIC_URL;
-      const newImages = (req.files as any[]).map(
-        (file) => file.path || file.publicUrl || (file.key && `${publicUrl}/${file.key}`)
-      );
-      images = [...images, ...newImages].filter(Boolean) as string[];
+
+    if (removedVideosArray.length > 0) {
+      finalVideos = finalVideos.filter(vid => !removedVideosArray.includes(vid));
     }
 
-    // Parse JSON fields if they exist
-    const parsedSpecs = specs ? JSON.parse(specs) : product.specs;
-    const parsedKeyPoints = keyPoints ? JSON.parse(keyPoints) : product.keyPoints;
-   
+    // Add new files
+    if (newImageUrls.length > 0) {
+      finalImages = [...finalImages, ...newImageUrls];
+    }
 
-    // Update product fields
-    product.name = name || product.name;
-    product.slug = newSlug;
-    product.title = title || product.title;
-    product.specs = parsedSpecs;
-    product.categoryId = categoryId || product.categoryId;
-    product.subCategoryId = subCategoryId || product.subCategoryId;
-    product.description = description || product.description;
-    product.images = images.length > 0 ? images : product.images;
-    product.isActive =
-      isActive !== undefined ? JSON.parse(isActive) : product.isActive;
-    product.keyPoints = parsedKeyPoints;
-   
+    if (newVideoUrls.length > 0) {
+      finalVideos = [...finalVideos, ...newVideoUrls];
+    }
 
-    await product.save();
+    // Remove duplicates
+    finalImages = [...new Set(finalImages)];
+    finalVideos = [...new Set(finalVideos)];
+
+    // -------------------------
+    // PARSE JSON FIELDS
+    // -------------------------
+    const parseJsonField = (field: any, defaultValue: any) => {
+      if (field === undefined) return defaultValue;
+      try {
+        return typeof field === 'string' ? JSON.parse(field) : field;
+      } catch (e) {
+        return field;
+      }
+    };
+
+    const parsedSpecs = parseJsonField(specs, product.specs);
+    const parsedKeyPoints = parseJsonField(keyPoints, product.keyPoints);
+    const parsedYoutubeLinks = parseJsonField(youtubeLinks, product.youtubeLinks);
+    
+    // Parse boolean fields
+    const parseBoolean = (value: any): boolean => {
+  // Handle undefined value
+  if (value === undefined) {
+    // Return existing value or default to true
+    return product.isActive !== undefined ? product.isActive : true;
+  }
+  
+  // Handle boolean type
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  
+  // Handle string type
+  if (typeof value === 'string') {
+    return value.toLowerCase() === 'true';
+  }
+  
+  // Handle other types
+  return Boolean(value);
+};
+
+    const parsedIsActive = parseBoolean(isActive);
+
+    // -------------------------
+    // VALIDATE CATEGORY AND SUBCATEGORY
+    // -------------------------
+    if (categoryId) {
+      const categoryExists = await Categories.findByPk(categoryId);
+      if (!categoryExists) {
+        return res.status(400).json({ message: "Category not found" });
+      }
+    }
+
+    if (subCategoryId) {
+      const subCategoryExists = await SubCategories.findByPk(subCategoryId);
+      if (!subCategoryExists) {
+        return res.status(400).json({ message: "Subcategory not found" });
+      }
+    }
+
+    // -------------------------
+    // UPDATE FIELDS
+    // -------------------------
+    const updateData: any = {};
+
+    if (name && name !== product.name) updateData.name = name;
+    if (newSlug !== product.slug) updateData.slug = newSlug;
+    if (title !== undefined) updateData.title = title;
+    if (description !== undefined) updateData.description = description;
+    if (categoryId !== undefined) updateData.categoryId = categoryId || null;
+    if (subCategoryId !== undefined) updateData.subCategoryId = subCategoryId || null;
+    
+    // Only update if changed
+    if (JSON.stringify(parsedSpecs) !== JSON.stringify(product.specs)) {
+      updateData.specs = parsedSpecs;
+    }
+    
+    if (JSON.stringify(parsedKeyPoints) !== JSON.stringify(product.keyPoints)) {
+      updateData.keyPoints = parsedKeyPoints;
+    }
+    
+    if (JSON.stringify(parsedYoutubeLinks) !== JSON.stringify(product.youtubeLinks)) {
+      updateData.youtubeLinks = parsedYoutubeLinks;
+    }
+    
+    if (JSON.stringify(finalImages) !== JSON.stringify(product.images)) {
+      updateData.images = finalImages;
+    }
+    
+    if (JSON.stringify(finalVideos) !== JSON.stringify(product.videos)) {
+      updateData.videos = finalVideos;
+    }
+    
+    if (parsedIsActive !== product.isActive) {
+      updateData.isActive = parsedIsActive;
+    }
+
+    // Only update if there are changes
+    if (Object.keys(updateData).length === 0) {
+      return res.status(200).json({
+        message: "No changes detected",
+        product
+      });
+    }
+
+    await product.update(updateData);
+
+    // Fetch updated product with relations
+    const updatedProduct = await Product.findByPk(product.id, {
+      include: [
+        {
+          model: Categories,
+          as: "category",
+          attributes: ["id", "name"],
+        },
+        {
+          model: SubCategories,
+          as: "subcategory",
+          attributes: ["id", "name"],
+        },
+      ],
+    });
 
     res.status(200).json({
       message: "Product updated successfully",
-      product,
+      product: updatedProduct,
     });
+
+  } catch (error: any) {
+    console.error("Error updating product:", error);
+    
+    // Handle specific errors
+    if (error.name === 'SequelizeValidationError') {
+      return res.status(400).json({
+        message: "Validation error",
+        errors: error.errors.map((e: any) => e.message)
+      });
+    }
+    
+    if (error.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).json({
+        message: "Unique constraint error",
+        errors: error.errors.map((e: any) => e.message)
+      });
+    }
+
+    res.status(500).json({
+      message: "Internal server error",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
+    });
+  }
+});
+
+// Also add a PATCH route for partial updates
+ProductsRouter.patch("/:id", async (req: Request, res: any) => {
+  try {
+    const { id } = req.params;
+    const updates = req.body;
+
+    const product = await Product.findByPk(id);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    // Don't allow updating slug via PATCH
+    delete updates.slug;
+    
+    // Don't allow updating images/videos via PATCH (use PUT with upload)
+    delete updates.images;
+    delete updates.videos;
+
+    await product.update(updates);
+
+    const updatedProduct = await Product.findByPk(product.id, {
+      include: [
+        {
+          model: Categories,
+          as: "category",
+          attributes: ["id", "name"],
+        },
+        {
+          model: SubCategories,
+          as: "subcategory",
+          attributes: ["id", "name"],
+        },
+      ],
+    });
+
+    res.status(200).json({
+      message: "Product updated successfully",
+      product: updatedProduct,
+    });
+
   } catch (error: any) {
     console.error("Error updating product:", error);
     res.status(500).json({
       message: "Internal server error",
-      error: error.message,
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
     });
   }
 });
+
 
 // DELETE: Delete a product
 ProductsRouter.delete("/:id", async (req: Request, res: any) => {

@@ -10,7 +10,9 @@ interface ProductAttributes {
     categoryId?: number;
     subCategoryId?: number;
     description?: string;
-    images?: string[]; // Multiple images as array
+    images?: string[];
+     videos?: string[];          
+    youtubeLinks?: string[];
     isActive?: boolean;
     keyPoints?: string[];
   
@@ -27,7 +29,9 @@ class Product extends Model<ProductAttributes> implements ProductAttributes {
     public categoryId!: number;
     public subCategoryId!: number;
     public description?: string;
-    public images?: string[]; // Multiple images as array
+    public images?: string[];
+        public videos?: string[];
+    public youtubeLinks?: string[];
     public isActive?: boolean;
     public keyPoints?: string[];
 
@@ -84,6 +88,15 @@ Product.init(
             type: DataTypes.JSONB, // Store array of image URLs
             allowNull: true,
         },
+
+        videos: {
+    type: DataTypes.JSONB,
+    allowNull: true,
+},
+youtubeLinks: {
+    type: DataTypes.JSONB,
+    allowNull: true,
+},
         isActive: {
             type: DataTypes.BOOLEAN,
             defaultValue: true,

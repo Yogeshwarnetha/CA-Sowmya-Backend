@@ -54,6 +54,14 @@ Product.init({
         type: sequelize_1.DataTypes.JSONB, // Store array of image URLs
         allowNull: true,
     },
+    videos: {
+        type: sequelize_1.DataTypes.JSONB,
+        allowNull: true,
+    },
+    youtubeLinks: {
+        type: sequelize_1.DataTypes.JSONB,
+        allowNull: true,
+    },
     isActive: {
         type: sequelize_1.DataTypes.BOOLEAN,
         defaultValue: true,
