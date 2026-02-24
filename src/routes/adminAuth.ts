@@ -66,7 +66,16 @@ AdminRouter.post("/login", adminRateLimitMiddleware, validateAdminLogin, async (
             tokenExpiry: TOKEN_EXPIRY,
         });
 
-        // Return success with token and secure cookie options
+        // Set secure HTTP-only cookie BEFORE sending response
+        res.cookie("adminAuthToken", token, {
+            httpOnly: true, // Prevent JavaScript access
+            secure: process.env.NODE_ENV === "production", // HTTPS only in production
+            sameSite: "strict", // CSRF protection
+            maxAge: 24 * 60 * 60 * 1000, // 24 hours
+            path: "/admin",
+        });
+
+        // Return success with token
         res.status(200).json({
             success: true,
             message: "Login successful",
@@ -81,15 +90,6 @@ AdminRouter.post("/login", adminRateLimitMiddleware, validateAdminLogin, async (
                 token,
                 expiresIn: TOKEN_EXPIRY,
             },
-        });
-
-        // Set secure HTTP-only cookie (optional - browser will handle it)
-        res.cookie("adminAuthToken", token, {
-            httpOnly: true, // Prevent JavaScript access
-            secure: process.env.NODE_ENV === "production", // HTTPS only in production
-            sameSite: "strict", // CSRF protection
-            maxAge: 24 * 60 * 60 * 1000, // 24 hours
-            path: "/admin",
         });
     } catch (error) {
         console.error("Login error:", error);

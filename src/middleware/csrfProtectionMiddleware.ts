@@ -22,8 +22,15 @@ const csrfProtectionMiddleware = (req: CsrfRequest, res: Response, next: NextFun
         return next();
     }
 
-    // Skip CSRF check for login endpoints (they should use rate limiting instead)
-    if (req.path === '/admin-auth/login' || req.path === '/admin-auth/register') {
+    // Skip CSRF check for public endpoints (they should use rate limiting or reCAPTCHA instead)
+    const publicEndpoints = [
+        '/admin-auth/login',
+        '/admin-auth/register',
+        '/contact',
+        '/contactus',
+    ];
+    
+    if (publicEndpoints.some(endpoint => req.path.includes(endpoint))) {
         return next();
     }
 
