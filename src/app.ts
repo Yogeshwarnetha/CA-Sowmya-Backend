@@ -9,7 +9,7 @@ import auditLoggingMiddleware from './middleware/auditLoggingMiddleware';
 import csrfProtectionMiddleware from './middleware/csrfProtectionMiddleware';
 
 const app = express();
-const port = process.env.PORT || 4002;
+const port = process.env.PORT || 4001;
 
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
