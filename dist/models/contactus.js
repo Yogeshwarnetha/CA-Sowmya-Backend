@@ -13,25 +13,21 @@ Contactus.init({
         autoIncrement: true,
         primaryKey: true,
     },
-    firstName: {
+    name: {
         type: sequelize_1.DataTypes.STRING,
         allowNull: false,
     },
-    lastName: {
+    phone: {
         type: sequelize_1.DataTypes.STRING,
-        allowNull: true,
+        allowNull: false,
     },
-    email: {
+    service: {
         type: sequelize_1.DataTypes.STRING,
-        allowNull: true,
+        allowNull: false,
     },
     message: {
         type: sequelize_1.DataTypes.TEXT,
-        allowNull: true,
-    },
-    phone: {
-        type: sequelize_1.DataTypes.STRING,
-        allowNull: true,
+        allowNull: false,
     },
 }, {
     sequelize: config_1.default,

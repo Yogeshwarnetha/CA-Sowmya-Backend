@@ -19,7 +19,7 @@ function createAdminUser() {
     return __awaiter(this, void 0, void 0, function* () {
         const username = "admin";
         const password = "password";
-        const email = "3dmacinfo@gmail.com";
+        const email = "sairatan@gmail.com";
         const existingAdminCount = yield admin_1.default.count({
             where: { email }
         });

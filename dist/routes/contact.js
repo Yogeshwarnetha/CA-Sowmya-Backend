@@ -16,17 +16,26 @@ const express_1 = __importDefault(require("express"));
 const contactus_1 = __importDefault(require("../models/contactus"));
 const ContactusRouter = express_1.default.Router();
 ContactusRouter.post("/", (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const { firstName, lastName, email, message, phone } = req.body;
-    if (!firstName) {
-        return res.status(400).json({ message: "First name is required" });
+    const { name, phone, service, message } = req.body;
+    // Validate required fields
+    if (!name) {
+        return res.status(400).json({ message: "Name is required" });
+    }
+    if (!phone) {
+        return res.status(400).json({ message: "Phone number is required" });
+    }
+    if (!service) {
+        return res.status(400).json({ message: "Service selection is required" });
+    }
+    if (!message) {
+        return res.status(400).json({ message: "Message is required" });
     }
     try {
         const newContact = yield contactus_1.default.create({
-            firstName,
-            lastName,
-            email,
-            message,
+            name,
             phone,
+            service,
+            message,
         });
         res.status(201).json({
             message: "Contact form submitted successfully",

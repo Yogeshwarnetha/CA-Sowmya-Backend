@@ -1,20 +1,18 @@
 import { Router } from 'express';
 import AdminRouter from './adminAuth';
-import CategoriesRouter from './categories';
-import SubCategoriesRouter from './subcategories';
 import ContactusRouter from './contact';
-import ProductsRouter from './product';
-import QuoteRequestRouter from './quoterequest';
+import InsightsRouter from './insights';
+import UploadRouter from './uploads';
+
 
 
 const router = Router();
 
-router.use('/admin', AdminRouter)
-router.use('/categories', CategoriesRouter);
-router.use('/subcategories', SubCategoriesRouter);
+router.use('/admin-auth', AdminRouter)
 router.use('/contact', ContactusRouter);
-router.use('/products', ProductsRouter);
-router.use('/quote-requests', QuoteRequestRouter);
+router.use('/insights', InsightsRouter);
+router.use('/uploads', UploadRouter);
+
 
 
 export default router;

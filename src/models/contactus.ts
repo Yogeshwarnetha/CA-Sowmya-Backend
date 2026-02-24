@@ -3,11 +3,10 @@ import sequelizeConnection from "./config";
 
 interface ContactusAttributes {
     id?: number;
-    firstName: string;
-    lastName?: string;
-    email?: string;
-    message?: string;
-    phone?: string;
+    name: string;
+    phone: string;
+    service: string;
+    message: string;
 
     createdAt?: Date;
     updatedAt?: Date;
@@ -15,11 +14,10 @@ interface ContactusAttributes {
 
 class Contactus extends Model<ContactusAttributes> implements ContactusAttributes {
     public id!: number;
-    public firstName!: string;
-    public lastName?: string;
-    public email?: string;
-    public message?: string;
-    public phone?: string;
+    public name!: string;
+    public phone!: string;
+    public service!: string;
+    public message!: string;
 
     public readonly createdAt!: Date;
     public readonly updatedAt!: Date;
@@ -32,25 +30,21 @@ Contactus.init(
             autoIncrement: true,
             primaryKey: true,
         },
-        firstName: {
+        name: {
             type: DataTypes.STRING,
             allowNull: false,
         },
-        lastName: {
+        phone: {
             type: DataTypes.STRING,
-            allowNull: true,
+            allowNull: false,
         },
-        email: {
+        service: {
             type: DataTypes.STRING,
-            allowNull: true,
+            allowNull: false,
         },
         message: {
             type: DataTypes.TEXT,
-            allowNull: true,
-        },
-        phone: {
-            type: DataTypes.STRING,
-            allowNull: true,
+            allowNull: false,
         },
 
     },

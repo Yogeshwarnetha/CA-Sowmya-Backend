@@ -4,7 +4,7 @@ import Admin from "./models/admin";
 export async function createAdminUser() {
     const username: string = "admin";
     const password: string = "password";
-    const email: string = "3dmacinfo@gmail.com";
+    const email: string = "sairatan@gmail.com";
 
     const existingAdminCount = await Admin.count({
         where: { email }

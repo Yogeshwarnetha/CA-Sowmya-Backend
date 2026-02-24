@@ -7,11 +7,11 @@ import cookieParser from 'cookie-parser';
 
 
 const app = express();
-const port = 4000;
+const port = 4002;
 
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    const allowedOrigins = ['http://localhost:3002','http://localhost:3003','https://3dmacinfo.in','https://www.3dmacinfo.in', 'http://localhost:3000', 'http://localhost:4000'];
+    const allowedOrigins = ['http://localhost:3002','http://localhost:3003','https://ratanvandassociates.com','https://www.ratanvandassociates.com','https://ratanvandassociates.in','https://www.ratanvandassociates.in', 'http://localhost:3000', 'http://localhost:4000', 'http://localhost:4002'];
 
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
@@ -36,7 +36,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/v1', router);
 
 app.get('/', (req: Request, res: Response) => {
-  res.send('Welcome to the PSH Backend API');
+  res.send('Welcome to the RatanV Backend API');
 });
 
 app.get('/api/data', (req: Request, res: Response) => {
