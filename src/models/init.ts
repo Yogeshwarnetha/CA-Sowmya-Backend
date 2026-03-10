@@ -3,6 +3,8 @@ import Admin from "./admin"
 import Contactus from "./contactus";
 import Insights from "./insights";
 import About from "./about";
+import CompanyCompliance from "./companyCompliance";
+import ServiceContent from "./serviceContent";
 
 
 
@@ -18,6 +20,10 @@ const dbInit = async () => {
     await Insights.sync({ alter: isDev });
 
     await About.sync({ alter: isDev });
+
+    await CompanyCompliance.sync({ alter: isDev });
+
+    await ServiceContent.sync({ alter: isDev });
 
     await createAdminUser()
 

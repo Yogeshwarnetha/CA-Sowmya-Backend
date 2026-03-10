@@ -4,6 +4,8 @@ import ContactusRouter from './contact';
 import InsightsRouter from './insights';
 import UploadRouter from './uploads';
 import AboutRouter from './about';
+import CompanyComplianceRouter from './companyCompliance';
+import ServiceContentRouter from './serviceContent';
 
 
 
@@ -14,6 +16,8 @@ router.use('/contact', ContactusRouter);
 router.use('/insights', InsightsRouter);
 router.use('/uploads', UploadRouter);
 router.use('/about-sections', AboutRouter);
+router.use('/company-compliance',CompanyComplianceRouter );
+router.use('/service-content', ServiceContentRouter);
 
 
 

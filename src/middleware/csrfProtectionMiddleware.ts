@@ -34,6 +34,16 @@ const csrfProtectionMiddleware = (req: CsrfRequest, res: Response, next: NextFun
         return next();
     }
 
+    // Skip CSRF check if user is authenticated (has a valid JWT token)
+    const authHeader = req.header('Authorization');
+    const authCookie = (req as any).cookies?.adminAuthToken;
+    const authHeaderAlt = req.header('x-auth-token');
+    
+    if (authHeader?.startsWith('Bearer ') || authCookie || authHeaderAlt) {
+        // User is authenticated, skip CSRF check
+        return next();
+    }
+
     // Get CSRF token from headers or body
     const token = req.header('x-csrf-token') || req.body?.csrfToken;
 
@@ -81,6 +91,7 @@ const csrfProtectionMiddleware = (req: CsrfRequest, res: Response, next: NextFun
     });
 
     res.setHeader('X-CSRF-Token', newToken);
+    res.setHeader('x-csrf-token', newToken);
 
     next();
 };

@@ -23,9 +23,13 @@ const corsOptions = {
       'https://www.ratanvandassociates.com',
       'https://ratanvandassociates.in',
       'https://www.ratanvandassociates.in',
+      'https://sowmyavandassociates.com',
+      'https://www.sowmyavandassociates.com',
     ];
 
-    if (!origin || allowedOrigins.includes(origin)) {
+    const is1728HostingSubdomain = !!origin && /https:\/\/[a-z0-9-]+\.1728hosting\.cloud$/i.test(origin);
+
+    if (!origin || allowedOrigins.includes(origin) || is1728HostingSubdomain) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
