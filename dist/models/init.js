@@ -17,12 +17,16 @@ const admin_1 = __importDefault(require("./admin"));
 const contactus_1 = __importDefault(require("./contactus"));
 const insights_1 = __importDefault(require("./insights"));
 const about_1 = __importDefault(require("./about"));
+const companyCompliance_1 = __importDefault(require("./companyCompliance"));
+const serviceContent_1 = __importDefault(require("./serviceContent"));
 const isDev = true;
 const dbInit = () => __awaiter(void 0, void 0, void 0, function* () {
     yield admin_1.default.sync({ alter: isDev });
     yield contactus_1.default.sync({ alter: isDev });
     yield insights_1.default.sync({ alter: isDev });
     yield about_1.default.sync({ alter: isDev });
+    yield companyCompliance_1.default.sync({ alter: isDev });
+    yield serviceContent_1.default.sync({ alter: isDev });
     yield (0, script_1.createAdminUser)();
 });
 exports.default = dbInit;

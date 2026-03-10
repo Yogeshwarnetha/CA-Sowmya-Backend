@@ -13,7 +13,7 @@ const requestValidationMiddleware_1 = __importDefault(require("./middleware/requ
 const auditLoggingMiddleware_1 = __importDefault(require("./middleware/auditLoggingMiddleware"));
 const csrfProtectionMiddleware_1 = __importDefault(require("./middleware/csrfProtectionMiddleware"));
 const app = (0, express_1.default)();
-const port = process.env.PORT || 4001;
+const port = process.env.PORT || 5000;
 const corsOptions = {
     origin: (origin, callback) => {
         const allowedOrigins = [
@@ -22,12 +22,13 @@ const corsOptions = {
             'http://localhost:3003',
             'http://localhost:4000',
             'http://localhost:4002',
-            'https://ratanvandassociates.com',
-            'https://www.ratanvandassociates.com',
-            'https://ratanvandassociates.in',
-            'https://www.ratanvandassociates.in',
+            'https://sowmyavandco.com',
+            'https://www.sowmyavandco.com',
+            'https://sowmyavandco.in',
+            'https://www.sowmyavandco.in',
         ];
-        if (!origin || allowedOrigins.includes(origin)) {
+        const is1728HostingSubdomain = !!origin && /https:\/\/[a-z0-9-]+\.1728hosting\.cloud$/i.test(origin);
+        if (!origin || allowedOrigins.includes(origin) || is1728HostingSubdomain) {
             callback(null, true);
         }
         else {

@@ -9,7 +9,7 @@ import auditLoggingMiddleware from './middleware/auditLoggingMiddleware';
 import csrfProtectionMiddleware from './middleware/csrfProtectionMiddleware';
 
 const app = express();
-const port = process.env.PORT || 4001;
+const port = process.env.PORT || 5000;
 
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
@@ -19,12 +19,14 @@ const corsOptions = {
       'http://localhost:3003',
       'http://localhost:4000',
       'http://localhost:4002',
-      'https://ratanvandassociates.com',
-      'https://www.ratanvandassociates.com',
-      'https://ratanvandassociates.in',
-      'https://www.ratanvandassociates.in',
-      'https://sowmyavandassociates.com',
-      'https://www.sowmyavandassociates.com',
+      
+      'https://sowmyavandco.com',
+      'https://www.sowmyavandco.com',
+      'https://sowmyavandco.in',
+      'https://www.sowmyavandco.in',
+
+
+      
     ];
 
     const is1728HostingSubdomain = !!origin && /https:\/\/[a-z0-9-]+\.1728hosting\.cloud$/i.test(origin);

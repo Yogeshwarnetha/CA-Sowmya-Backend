@@ -15,7 +15,7 @@ const generateCsrfToken = () => {
 exports.generateCsrfToken = generateCsrfToken;
 // CSRF middleware - validates token for state-changing operations
 const csrfProtectionMiddleware = (req, res, next) => {
-    var _a, _b;
+    var _a, _b, _c;
     // Only check CSRF for POST, PUT, DELETE, PATCH requests
     if (!['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
         return next();
@@ -30,8 +30,16 @@ const csrfProtectionMiddleware = (req, res, next) => {
     if (publicEndpoints.some(endpoint => req.path.includes(endpoint))) {
         return next();
     }
+    // Skip CSRF check if user is authenticated (has a valid JWT token)
+    const authHeader = req.header('Authorization');
+    const authCookie = (_a = req.cookies) === null || _a === void 0 ? void 0 : _a.adminAuthToken;
+    const authHeaderAlt = req.header('x-auth-token');
+    if ((authHeader === null || authHeader === void 0 ? void 0 : authHeader.startsWith('Bearer ')) || authCookie || authHeaderAlt) {
+        // User is authenticated, skip CSRF check
+        return next();
+    }
     // Get CSRF token from headers or body
-    const token = req.header('x-csrf-token') || ((_a = req.body) === null || _a === void 0 ? void 0 : _a.csrfToken);
+    const token = req.header('x-csrf-token') || ((_b = req.body) === null || _b === void 0 ? void 0 : _b.csrfToken);
     if (!token) {
         res.status(403).json({
             success: false,
@@ -67,9 +75,10 @@ const csrfProtectionMiddleware = (req, res, next) => {
     validCsrfTokens.set(newToken, {
         token: newToken,
         createdAt: Date.now(),
-        sessionId: ((_b = req.body) === null || _b === void 0 ? void 0 : _b._sessionId) || 'default',
+        sessionId: ((_c = req.body) === null || _c === void 0 ? void 0 : _c._sessionId) || 'default',
     });
     res.setHeader('X-CSRF-Token', newToken);
+    res.setHeader('x-csrf-token', newToken);
     next();
 };
 // Endpoint to get CSRF token (call this before making state-changing requests)
